@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mobile Phone Listing</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h2 { color: #333; }
+    .controls { margin-bottom: 15px; }
+    .phone-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 15px; }
+    .phone { border: 1px solid #ccc; border-radius: 8px; padding: 15px; background: #f9f9f9; text-align: center; }
+    .phone h3 { margin: 10px 0 5px; font-size: 18px; color: #0077cc; }
+    .phone p { margin: 5px 0; }
+    .phone img { width: 100%; height: 180px; object-fit: cover; border-radius: 6px; }
+    select, input { padding: 5px; margin-right: 10px; }
+  </style>
+</head>
+<body>
+  <h2>📱 Mobile Phone Listing</h2>
+
+  <div class="controls">
+    <input type="text" id="search" placeholder="Search by name or brand..." oninput="filterPhones()">
+    <select id="sort" onchange="sortPhones()">
+      <option value="">Sort By</option>
+      <option value="priceLow">Price: Low to High</option>
+      <option value="priceHigh">Price: High to Low</option>
+      <option value="ratingHigh">Rating: High to Low</option>
+      <option value="ratingLow">Rating: Low to High</option>
+    </select>
+  </div>
+
+  <div class="phone-list" id="phoneList">
+    <!-- Phones will be displayed here -->
+  </div>
+
+  <script>
+    // ✅ Different base64 placeholders for each company
+    const brandImages = {
+      Apple: "https://m.media-amazon.com/images/I/71d7rfSl0wL._UF1000,1000_QL80_.jpg",
+      Samsung: "data:image/jpeg;base64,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",
+      OnePlus: "https://oasis.opstatics.com/content/dam/oasis/page/2023/in/product/11/marble.png",
+      Xiaomi: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRtm90HHRdk0ExV9a-9AfnUMQywWKpAlFZIGQ&s",
+      Realme: "https://media.tatacroma.com/Croma%20Assets/Communication/Mobiles/Images/252973_mlud41.png"
+    };
+
+    // Sample phone data
+    const phones = [
+      { name: "iPhone 15", brand: "Apple", price: 120000, rating: 4.8 },
+      { name: "Galaxy S23", brand: "Samsung", price: 95000, rating: 4.6 },
+      { name: "OnePlus 11", brand: "OnePlus", price: 58000, rating: 4.5 },
+      { name: "Redmi Note 12", brand: "Xiaomi", price: 18000, rating: 4.2 },
+      { name: "Realme GT Neo", brand: "Realme", price: 25000, rating: 4.3 }
+    ];
+
+    // Function to display phones
+    function displayPhones(list) {
+      const phoneList = document.getElementById("phoneList");
+      phoneList.innerHTML = "";
+      list.forEach(phone => {
+        const div = document.createElement("div");
+        div.className = "phone";
+        div.innerHTML = `
+          <img src="${brandImages[phone.brand]}" alt="${phone.name}">
+          <h3>${phone.name}</h3>
+          <p><b>Brand:</b> ${phone.brand}</p>
+          <p><b>Price:</b> ₹${phone.price}</p>
+          <p><b>Rating:</b> ⭐ ${phone.rating}</p>
+        `;
+        phoneList.appendChild(div);
+      });
+    }
+
+    // Filter phones by search
+    function filterPhones() {
+      const query = document.getElementById("search").value.toLowerCase();
+      const filtered = phones.filter(phone =>
+        phone.name.toLowerCase().includes(query) ||
+        phone.brand.toLowerCase().includes(query)
+      );
+      displayPhones(filtered);
+    }
+
+    // Sort phones
+    function sortPhones() {
+      const sortValue = document.getElementById("sort").value;
+      let sorted = [...phones];
+      if (sortValue === "priceLow") sorted.sort((a, b) => a.price - b.price);
+      if (sortValue === "priceHigh") sorted.sort((a, b) => b.price - a.price);
+      if (sortValue === "ratingHigh") sorted.sort((a, b) => b.rating - a.rating);
+      if (sortValue === "ratingLow") sorted.sort((a, b) => a.rating - b.rating);
+      displayPhones(sorted);
+    }
+
+    // Initial display
+    displayPhones(phones);
+  </script>
+</body>
+</html>
